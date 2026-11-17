@@ -1,0 +1,50 @@
+{
+    "manifest_version": 3,
+    "name": "Auto Express",
+    "version": "1.0",
+    "description": "Complete your Academic Express with ease!",
+    "icons": {
+    "16": "icon.png",
+    "48": "icon.png",
+    "128": "icon.png"
+    },
+    "permissions": ["activeTab", "scripting", "storage"],
+    "host_permissions": [
+        "https://ae3.supereigo.com/*"
+    ],
+    "action": {
+        "default_popup": "popup.html",
+        "default_icon": {
+            "16": "icon.png",
+            "48": "icon.png",
+            "128": "icon.png"
+        }
+    },
+    "content_scripts": [
+        {
+            "matches": ["https://ae3.supereigo.com/as/lplayer/*"],
+            "js": [
+                "src/hook.js"
+            ],
+            "run_at": "document_start",
+            "world": "MAIN",
+            "all_frames": true
+        },
+        {
+            "matches": ["https://ae3.supereigo.com/*"],
+            "js": ["detectMode.js", "overlay.js"],
+            "run_at": "document_idle"
+        }
+    ],
+    "web_accessible_resources": [
+        {
+            "resources": [
+                "src/*.js"
+            ],
+            "matches": ["https://ae3.supereigo.com/*"]
+        }
+    ],
+    "background": {
+        "service_worker": "background.js"
+    }
+}
