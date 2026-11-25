@@ -1,15 +1,15 @@
-// XHR hook. Runs in the page (MAIN world) at document_start.
-//
-// The players load question data with jQuery $.ajax (XMLHttpRequest).
-// This keeps the response so the mode files (V, G, D, L, R) can read it
-// without fetching it again:
-//
-//     window.__ae3Hook.getXml()    -> XMLDocument of the question XML (G, D, L, R)
-//     window.__ae3Hook.getJson()   -> object of the question JSON (V)
-//     window.__ae3Hook.getRaw()    -> { url, body } of the latest question data,
-//                                     body is the response text as received
-//
-// Each returns null when nothing has been captured yet.
+/**
+ * @title Auto AE hook.js
+ * @author K
+ * @version 1.0.0
+ *
+ *    window.__ae3Hook.getXml()    -> XMLDocument of the question XML (G, D, L, R)
+ *    window.__ae3Hook.getJson()   -> object of the question JSON (V)
+ *    window.__ae3Hook.getRaw()    -> { url, body } of the latest question data,
+ *                                   body is the response text as received 
+ *    Each returns null when nothing has been captured yet.
+*/
+
 function ae3InstallHook() {
     if (window.__ae3Hook) {
         return;
