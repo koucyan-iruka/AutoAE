@@ -1,3 +1,9 @@
+/**
+ * @title Auto AE overlay.js
+ * @author K
+ * @version 1.0.0
+ */
+
 (() => {
     const HOST_ID = "aae-overlay-host";
     const TABS = ["V", "G", "D", "L", "R"];

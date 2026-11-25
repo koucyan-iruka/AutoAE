@@ -1,7 +1,7 @@
 /**
  * @title Auto AE Dictan Player
- * @author Anonymous K
- * @version 1.0.0
+ * @author K
+ * @version 1.0.0 
  * @capabilities auto
  */
 

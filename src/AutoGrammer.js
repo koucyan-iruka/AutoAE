@@ -1,6 +1,6 @@
 /**
  * @title Auto AE Grammar Player
- * @author Anonymous K
+ * @author K
  * @version 1.1.0
  * @capabilities Auto
  */

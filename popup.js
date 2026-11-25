@@ -1,3 +1,5 @@
+// popup.js
+
 const toggle = document.getElementById("toggleAutoShow");
 
 // 保存されている設定を読み込み（デフォルトは true）

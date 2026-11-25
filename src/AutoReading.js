@@ -1,6 +1,6 @@
 /**
  * @title Auto AE Reading Player
- * @author Anonymous K
+ * @author K
  * @version 1.0.0
  * @capabilities showAns
  */
