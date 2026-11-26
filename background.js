@@ -1,3 +1,9 @@
+/**
+ * @title Auto AE background.js
+ * @author K
+ * @version 1.0.0
+ */
+
 chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
     if (changeInfo.url) {
         chrome.tabs.sendMessage(tabId, {

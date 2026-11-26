@@ -1,4 +1,8 @@
-// popup.js
+/**
+ * @title Auto AE popup.js
+ * @author K
+ * @version 1.0.0
+ */
 
 const toggle = document.getElementById("toggleAutoShow");
 

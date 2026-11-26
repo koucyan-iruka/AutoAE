@@ -1,3 +1,9 @@
+/**
+ * @title Auto AE detectMode.js
+ * @author K
+ * @version 1.0.0
+ */
+
 function detectMode(urlInput, validTabs) {
     // Define exact pathname-to-mode mappings
     const SEGMENT_MODE_MAP = {

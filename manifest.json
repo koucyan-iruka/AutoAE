@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "Auto Express",
-    "version": "26.1",
+    "version": "1.0",
     "description": "Complete your Academic Express with ease!",
     "icons": {
     "16": "icon.png",
@@ -24,7 +24,8 @@
         {
             "matches": ["https://ae3.supereigo.com/as/lplayer/*"],
             "js": [
-                "src/hook.js"
+                "src/hook.js",
+                "src/TimeHack.js"
             ],
             "run_at": "document_start",
             "world": "MAIN",
