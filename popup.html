@@ -1,16 +1,20 @@
-<!-- popup.html-->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
     <style>
         body {
-            width: 220px;
+            width: 240px;
             padding: 14px 16px;
             margin: 0;
             font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
             background: #1c1c1e;
             color: #f5f5f7;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .row {
             display: flex;
             justify-content: space-between;
             align-items: center;
@@ -55,14 +59,61 @@
         input:checked + .slider:before {
             transform: translateX(20px);
         }
+        select, input[type="number"] {
+            background: #2c2c2e;
+            color: #f5f5f7;
+            border: 1px solid #3a3a3c;
+            border-radius: 6px;
+            padding: 4px 6px;
+            font-size: 12px;
+            outline: none;
+        }
+        .range-group {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .range-group input[type="number"] {
+            width: 46px;
+            text-align: center;
+        }
     </style>
 </head>
 <body>
-    <span class="label">自動表示</span>
-    <label class="switch">
-        <input type="checkbox" id="toggleAutoShow">
-        <span class="slider"></span>
-    </label>
+    <div class="row">
+        <span class="label">自動表示</span>
+        <label class="switch">
+            <input type="checkbox" id="toggleAutoShow">
+            <span class="slider"></span>
+        </label>
+    </div>
+
+    <div class="row">
+        <span class="label">UI表示サイズ</span>
+        <select id="selectUiSize">
+            <option value="small">小</option>
+            <option value="medium">中</option>
+            <option value="large">大</option>
+        </select>
+    </div>
+
+    <div class="row">
+        <span class="label">Dictan入力ミスあり</span>
+        <label class="switch">
+            <input type="checkbox" id="toggleDModeWithMiss">
+            <span class="slider"></span>
+        </label>
+    </div>
+
+    <div class="row">
+        <span class="label">時間変更</span>
+        <div class="range-group">
+            <input type="number" id="inputTimeMin" min="1" step="1">
+            <span>~</span>
+            <input type="number" id="inputTimeMax" min="5" step="1">
+        </div>
+    </div>
+
     <script src="popup.js"></script>
 </body>
 </html>

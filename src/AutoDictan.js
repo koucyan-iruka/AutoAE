@@ -1,7 +1,7 @@
 /**
  * @title Auto AE Dictan Player
  * @author K
- * @version 1.0.0 
+ * @version 1.1.2
  * @capabilities auto
  */
 
@@ -70,7 +70,7 @@ function genWrongKeyCode(excludeCode) {
     return randomCode;
 }
 
-async function sendAnswer(text, delayMs = 150) {
+async function sendAnswer(text, delayMs = 75) {
     for (const char of text) {
         const code = char.toUpperCase().charCodeAt(0);
         
@@ -82,8 +82,8 @@ async function sendAnswer(text, delayMs = 150) {
     }
 }
 
-async function sendAnswerWithMiss(text, delayMs = 150) {
-    // 有効な英字(A-Z)のキーコード配列を先に作る
+async function sendAnswerWithMiss(text, delayMs = 75) {
+    // make keycodes
     const codes = [];
     for (const char of text) {
         const code = char.toUpperCase().charCodeAt(0);
@@ -94,34 +94,43 @@ async function sendAnswerWithMiss(text, delayMs = 150) {
 
     if (codes.length === 0) return;
 
-    // 単語全体での合計ミス回数（0〜4回）を1回だけ決める
+    // Determine a single total number of errors (from 0 to 4) for the entire word.
     const totalMissCount = Math.floor(Math.random() * 7);
 
-    // 各文字の前に何回ミスを入れるかの配列（初期値すべて0）
+    // An array specifying the number of errors to insert before each character (initially all set to 0)
     const missPerChar = new Array(codes.length).fill(0);
     for (let m = 0; m < totalMissCount; m++) {
-        // どの文字の位置でミスするかをランダムに選ぶ
+        // Randomly select the position of the character at which an error occurs.
         const randomIndex = Math.floor(Math.random() * codes.length);
         missPerChar[randomIndex]++;
     }
 
-    // 1文字ずつ送信
+    // send letter by letter
     for (let i = 0; i < codes.length; i++) {
         const correctCode = codes[i];
         const missCount = missPerChar[i];
 
-        // 割り当てられた回数だけ誤入力を送信
+        // send wrong key for specified times
         for (let m = 0; m < missCount; m++) {
             const wrongCode = genWrongKeyCode(correctCode);
             sendKey(wrongCode);
             await new Promise(resolve => setTimeout(resolve, delayMs));
         }
 
-        // 正解のキーを送信
+        // send correct key
         sendKey(correctCode);
         await new Promise(resolve => setTimeout(resolve, delayMs));
     }
     setStatus("Done!");
+}
+
+async function mainWithMiss(){
+    setStatus("Composing...");
+    const xml = await fetchQuestions();
+    const ans = extractAnswer(xml);
+
+    setStatus("Running...");
+    sendAnswerWithMiss(ans);
 }
 
 async function main(){
@@ -130,5 +139,5 @@ async function main(){
     const ans = extractAnswer(xml);
 
     setStatus("Running...");
-    sendAnswerWithMiss(ans);
+    sendAnswer(ans);
 }

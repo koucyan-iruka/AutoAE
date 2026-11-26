@@ -93,7 +93,7 @@ async function main(){
 
     for (const word of ans) {
         clickWord(word);
-        await new Promise(r => setTimeout(r, 250)); // wait 250ms
+        await new Promise(r => setTimeout(r, 100)); // wait 100ms
     }
     tapButton("完了");      
 

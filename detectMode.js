@@ -38,3 +38,31 @@ function detectMode(urlInput, validTabs) {
     }
     return null;
 }
+
+// timer modify bridge
+
+(function() {
+    const DEFAULT_TIME_RANGE = { timeMin: 10.0, timeMax: 25.0 };
+
+    function sendTimeRangeToMain(timeMin, timeMax) {
+        window.postMessage({
+            type: 'SET_TIME_RANGE',
+            timeMin: Number(timeMin),
+            timeMax: Number(timeMax)
+        }, location.origin);
+    }
+
+    // Send initial values on load
+    chrome.storage.local.get(DEFAULT_TIME_RANGE, (data) => {
+        sendTimeRangeToMain(data.timeMin, data.timeMax);
+    });
+
+    // Sync immediately when popup.js updates storage
+    chrome.storage.onChanged.addListener((changes, area) => {
+        if (area === 'local' && (changes.timeMin || changes.timeMax)) {
+            chrome.storage.local.get(DEFAULT_TIME_RANGE, (data) => {
+                sendTimeRangeToMain(data.timeMin, data.timeMax);
+            });
+        }
+    });
+})();

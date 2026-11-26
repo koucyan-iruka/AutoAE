@@ -1,7 +1,7 @@
 /**
  * @title Auto AE overlay.js
  * @author K
- * @version 1.0.0
+ * @version 1.2.1
  */
 
 (() => {
@@ -24,10 +24,27 @@
         R: { bg: "rgba(22, 40, 52, 0.88)", border: "rgba(90, 200, 250, 0.55)", btn: "#32ade6" }
     };
 
+    const UI_SCALES = {
+        small: 0.85,
+        medium: 1.0,
+        large: 1.2
+    };
+
     let currentTab = "V";
+    let currentUiSize = "medium";
     let trackedUrl = window.location.href;
     let activeLoadedMode = null;
     const capabilityCache = {};
+
+    function applyUiSize(sizeKey) {
+        currentUiSize = UI_SCALES[sizeKey] ? sizeKey : "medium";
+        const host = document.getElementById(HOST_ID);
+        if (!host || !host.shadowRoot) return;
+        const panel = host.shadowRoot.getElementById("glassPanel");
+        if (panel) {
+            panel.style.transform = `scale(${UI_SCALES[currentUiSize]})`;
+        }
+    }
 
     // Auto-detect each mode's @capabilities header
     async function getModeCapability(modeKey) {
@@ -90,6 +107,7 @@
         if (document.getElementById(HOST_ID)) return;
 
         const initialTint = TAB_TINTS[currentTab];
+        const initialScale = UI_SCALES[currentUiSize] || 1.0;
         const host = document.createElement("div");
         host.id = HOST_ID;
         const shadow = host.attachShadow({ mode: "open" });
@@ -118,7 +136,9 @@
                     display: flex;
                     flex-direction: column;
                     gap: 10px;
-                    transition: background 0.2s, border-color 0.2s;
+                    transform-origin: top right;
+                    transform: scale(${initialScale});
+                    transition: background 0.2s, border-color 0.2s, transform 0.2s ease;
                 }
 
                 /* Tab bar */
@@ -329,10 +349,18 @@
             }
         }
 
-        // Start button executes main()
+       // Start button executes main() (or mainWithMiss() for D mode)
         startBtn.addEventListener("click", () => {
             if (startBtn.disabled) return;
-            handleAction("RUN_MAIN", `[${currentTab}] Started`);
+
+            if (currentTab === "D") {
+                chrome.storage.local.get({ dModeWithMiss: false }, (data) => {
+                    const actionType = data.dModeWithMiss ? "RUN_MAIN_MISS" : "RUN_MAIN";
+                    handleAction(actionType, `[${currentTab}] Started`);
+                });
+            } else {
+                handleAction("RUN_MAIN", `[${currentTab}] Started`);
+            }
         });
 
         // Answer button executes showAns()
@@ -346,17 +374,22 @@
         if (host) host.remove();
     }
 
-    chrome.storage.local.get({ autoShow: true, lastMode: "V" }, (data) => {
+    chrome.storage.local.get({ autoShow: true, lastMode: "V", uiSize: "medium" }, (data) => {
         const detected = typeof detectMode === "function" ? detectMode(window.location.href, TABS) : null;
         currentTab = detected || data.lastMode;
+        currentUiSize = data.uiSize;
         if (data.autoShow) {
             mountOverlay();
         }
     });
 
     chrome.storage.onChanged.addListener((changes, area) => {
-        if (area === "local" && changes.autoShow) {
+        if (area !== "local") return;
+        if (changes.autoShow) {
             changes.autoShow.newValue ? mountOverlay() : unmountOverlay();
+        }
+        if (changes.uiSize) {
+            applyUiSize(changes.uiSize.newValue);
         }
     });
 
@@ -372,5 +405,4 @@
             }
         }
     });
-})
-();
+})();

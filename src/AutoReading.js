@@ -65,3 +65,38 @@ async function showAns() {
     }
     return found.join(' | ');
 }
+
+ // Auto click for Word Buttons
+function clickWord(text) {      
+    const words = [...document.querySelectorAll('[class*="sortStringList"] li')];
+    const target = words.find(li => li.textContent.trim() === text);
+    if (!target) throw new Error('Not Found: ' + text);
+    target.click();
+}
+
+ // Auto click for Buttons
+function tapButton(label) {    
+    const buttons = [...document.querySelectorAll('button')];
+    const target = buttons.find(button => button.textContent.trim() === label);
+    if (!target) throw new Error('Button not found: ' + label);
+    for (const type of ['mousedown', 'mouseup']) {
+        target.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+    }
+}
+
+function inputAns(text) {
+    const textarea = document.querySelector('textarea#listan_box');
+    if (!textarea) {
+        console.error('Cannot find input area.');
+        return;
+    }
+
+    textarea.value = text;
+
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+    textarea.dispatchEvent(new Event('change', { bubbles: true }));
+}
+
+function main(){
+
+}

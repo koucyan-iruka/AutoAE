@@ -1,13 +1,13 @@
 # memo
 ## Development plan
-### version 1.1
+### version 1.1 <- Done
 * Selectable Auto complete with miss type or no miss 
 * settings on popup screen
 
 ### version 1.2
 * Auto complete support for R Mode.
 
-### version 1.3
+### version 1.3 <- Done
 * Support learning time camouflage
 * variable time with random
 * settings on popup screen

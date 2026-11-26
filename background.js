@@ -1,7 +1,7 @@
 /**
  * @title Auto AE background.js
  * @author K
- * @version 1.0.0
+ * @version 1.1.0
  */
 
 chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
@@ -39,6 +39,14 @@ async function runMainInMain() {
         throw new Error("main() is not defined");
     }
     return await window.main();
+}
+
+// Run window.mainWithMiss() in MAIN world
+async function runMainWithMissInMain() {
+    if (typeof window.mainWithMiss !== "function") {
+        throw new Error("mainWithMiss() is not defined");
+    }
+    return await window.mainWithMiss();
 }
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -87,6 +95,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             target,
             world: "MAIN",
             func: runMainInMain
+        })
+            .then((results) => {
+                const res = results && results[0] ? results[0].result : undefined;
+                sendResponse({ ok: true, result: res });
+            })
+            .catch((err) => sendResponse({ ok: false, error: err.message }));
+        return true;
+    }
+
+    // Step 4: Execute mainWithMiss()
+    if (message.type === "RUN_MAIN_MISS") {
+        chrome.scripting.executeScript({
+            target,
+            world: "MAIN",
+            func: runMainWithMissInMain
         })
             .then((results) => {
                 const res = results && results[0] ? results[0].result : undefined;
