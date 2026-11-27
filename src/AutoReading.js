@@ -1,8 +1,8 @@
 /**
  * @title Auto AE Reading Player
  * @author K
- * @version 1.0.0
- * @capabilities showAns
+ * @version 2.0.0
+ * @capabilities auto
  */
 
 // Question XML captured by src/hook.js when the player loaded it (no extra request).
@@ -97,6 +97,158 @@ function inputAns(text) {
     textarea.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-function main(){
+// Auto-answer all questions across multiple pages.
 
+async function main() {
+    // Clear previous stop flag on start
+    delete document.documentElement.dataset.aaeStop;
+
+    const isStopped = () => document.documentElement.dataset.aaeStop === "1";
+
+    const checkStop = () => {
+        if (isStopped()) {
+            throw new Error("Stopped by user");
+        }
+    };
+
+    // Interruptible wait
+    const wait = ms => new Promise((resolve, reject) => {
+        const step = 50;
+        let elapsed = 0;
+        const timer = setInterval(() => {
+            if (isStopped()) {
+                clearInterval(timer);
+                reject(new Error("Stopped by user"));
+                return;
+            }
+            elapsed += step;
+            if (elapsed >= ms) {
+                clearInterval(timer);
+                resolve();
+            }
+        }, step);
+    });
+
+    // Find and click an element by exact text match
+    const clickByText = (text, root = document) => {
+        const buttons = [...root.querySelectorAll('button')];
+        const btn = buttons.find(b => b.textContent.trim() === text);
+        if (btn) {
+            for (const type of ['mousedown', 'mouseup']) {
+                btn.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+            }
+            btn.click();
+            return true;
+        }
+
+        const candidates = [...root.querySelectorAll('li, label, [role="button"], [class*="choice"], [class*="option"]')];
+        const target = candidates.find(el => el.textContent.trim() === text);
+        if (target) {
+            for (const type of ['mousedown', 'mouseup']) {
+                target.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+            }
+            target.click();
+            return true;
+        }
+        return false;
+    };
+
+    // Find an enabled button by label (ignores disabled / aria-disabled buttons)
+    const findEnabledButton = label => {
+        return [...document.querySelectorAll('button')].find(b => {
+            if (b.textContent.trim() !== label) return false;
+            if (b.disabled) return false;
+            if (b.getAttribute('aria-disabled') === 'true') return false;
+            return true;
+        });
+    };
+
+    // Set value and dispatch events for a text input element
+    const fillInput = (el, val) => {
+        el.focus();
+        el.value = val;
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+        el.blur();
+    };
+
+    while (true) {
+        try {
+            checkStop();
+
+            // 1. Fetch all answers for the current page
+            const rawResult = await showAns();
+            const ansList = rawResult.split(' | ').map(s => s.trim());
+            console.log('Answers on current page:', ansList);
+
+            const textInputs = [...document.querySelectorAll('input[type="text"][autocapitalize="off"]')];
+            const wordLists = [...document.querySelectorAll('[class*="sortStringList"]')];
+            let textInputIdx = 0;
+            let wordListIdx = 0;
+
+            // 2. Process each question in order
+            for (let i = 0; i < ansList.length; i++) {
+                checkStop();
+                const ans = ansList[i];
+
+                if (clickByText(ans)) {
+                    console.log(`[Q${i + 1}] Selected: ${ans}`);
+                } else if (wordLists[wordListIdx]) {
+                    const words = ans.split(',').map(w => w.trim()).filter(Boolean);
+                    for (const word of words) {
+                        checkStop();
+                        const target = [...wordLists[wordListIdx].querySelectorAll('li')]
+                            .find(li => li.textContent.trim() === word);
+                        if (target) {
+                            target.click();
+                            await wait(150);
+                        }
+                    }
+                    console.log(`[Q${i + 1}] Clicked words: ${ans}`);
+                    wordListIdx++;
+                } else if (textInputs[textInputIdx]) {
+                    const parts = ans.split(',').map(s => s.trim()).filter(Boolean);
+                    for (const part of parts) {
+                        checkStop();
+                        if (textInputs[textInputIdx]) {
+                            fillInput(textInputs[textInputIdx], part);
+                            console.log(`[Q${i + 1}] Input[${textInputIdx}]: ${part}`);
+                            textInputIdx++;
+                            await wait(100);
+                        }
+                    }
+                } else {
+                    console.warn(`[Q${i + 1}] Target UI not found for: ${ans}`);
+                }
+
+                await wait(200);
+            }
+
+            await wait(300);
+            checkStop();
+
+            // 3. Click enabled Continue/Next button; if disabled/absent, click enabled Grade button
+            const nextLabel = ['続ける', '次へ'].find(label => findEnabledButton(label));
+            if (nextLabel) {
+                tapButton(nextLabel);
+                console.log(`Clicked "${nextLabel}". Waiting for next page...`);
+                await wait(1000);
+            } else if (findEnabledButton('採点')) {
+                tapButton('採点');
+                console.log('Clicked "採点". Finished!');
+                break;
+            } else {
+                console.warn('No enabled navigation or Grade button found. Stopping.');
+                break;
+            }
+
+        } catch (err) {
+            if (err.message === "Stopped by user") {
+                console.log('Auto-answer stopped by user.');
+                return "Stopped";
+            }
+            console.error('Auto-answer error:', err);
+            break;
+        }
+    }
 }

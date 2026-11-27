@@ -29,8 +29,6 @@ make randomise and setting value edit from popup
   
     method=save_progress_up&data=%7B%22au_token%22%3A%22au_token123456789hogehoge%22%2C%22word_no%22%3A%223395%22%2C%22learn_time%22%3A4%2C%22ok_flag%22%3A1%2C%22repeat_flag%22%3A%22%22%2C%22save_type%22%3A0%2C%22answer%22%3A%2280%E3%80%8180%E3%81%AE%22%7D
 
-
-
 * G Mode  **Worked!**
   * data_manipulate.cfc
   method=save_answer_s&data=%7B%22au_token%22%3A%22au_token123456789hogehoge%22%2C%22question_no%22%3A%2220013717%22%2C%22learn_time%22%3A2%2C%22ok_flag%22%3A1%2C%22answer%22%3A%22%5Cn%5Cn++++++++++++++%3Cresult%3E%5Cn++++++++++++++++++%3Canswer%3EAndy+hasn%26%2339%3Bt+visited+his+uncle+for%3C%2Fanswer%3E%5Cn++++++++++++++++++%3Ccorrect%3Etrue%3C%2Fcorrect%3E%5Cn++++++++++++++%3C%2Fresult%3E%5Cn%5Cn++++++++++++++%22%2C%22save_type%22%3A0%7D

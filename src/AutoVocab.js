@@ -181,34 +181,91 @@ async function sendAnswer(text, delayMs = 75) {
 }
 
 async function main() {
-    const choice = document.querySelector('[class*="MultipleChoiceQuestionBuilder__question___"]');
-    setStatus("Running...");
+    delete document.documentElement.dataset.aaeStop;
 
-    if (choice) {
-        const button = await findButton();
-        if (!button) {
-            throw new Error('Matching choice button not found');
+    const isStopped = () => document.documentElement.dataset.aaeStop === "1";
+    const checkStop = () => {
+        if (isStopped()) throw new Error("Stopped by user");
+    };
+
+    const wait = ms => new Promise((resolve, reject) => {
+        const step = 50;
+        let elapsed = 0;
+        const timer = setInterval(() => {
+            if (isStopped()) {
+                clearInterval(timer);
+                reject(new Error("Stopped by user"));
+                return;
+            }
+            elapsed += step;
+            if (elapsed >= ms) {
+                clearInterval(timer);
+                resolve();
+            }
+        }, step);
+    });
+
+    const findEnabledContinueButton = () => {
+        return [...document.querySelectorAll('button')].find(b => {
+            if (b.textContent.trim() !== '続ける') return false;
+            if (b.disabled) return false;
+            if (b.getAttribute('aria-disabled') === 'true') return false;
+            return true;
+        });
+    };
+
+    while (true) {
+        try {
+            checkStop();
+
+            // Check Continue button before answering; if present, tap and finish
+            const continueBtn = findEnabledContinueButton();
+            if (continueBtn) {
+                tapButton(continueBtn);
+                setStatus("Done!");
+                return "Done!";
+            }
+
+            const choice = document.querySelector('[class*="MultipleChoiceQuestionBuilder__question___"]');
+            const sentence = document.querySelector('[class*="TangoSentenceTypingQuestionBuilder__sentenceJa___"]');
+            const typing = document.querySelector('[class*="TangoTypingQuestionBuilder__questionBox___"]');
+
+            if (!choice && !sentence && !typing) {
+                break;
+            }
+
+            setStatus("Running...");
+
+            if (choice) {
+                const button = await findButton();
+                if (!button) {
+                    throw new Error('Matching choice button not found');
+                }
+                tapButton(button);
+            } else {
+                const json = await fetchQuestions();
+
+                if (sentence) {
+                    const answer = answerForSentenceTyping(json, sentence);
+                    await sendAnswer(answer);
+                } else if (typing) {
+                    const answer = answerForWordTyping(json, typing);
+                    await sendAnswer(answer);
+                    await sendKey(13);
+                }
+            }
+
+            // Wait briefly for next question to render before looping
+            await wait(300);
+        } catch (err) {
+            if (err.message === "Stopped by user") {
+                setStatus("Stopped");
+                return "Stopped";
+            }
+            throw err;
         }
-        tapButton(button);
-        return("Done!");
     }
 
-    const json = await fetchQuestions();
-
-    const sentence = document.querySelector('[class*="TangoSentenceTypingQuestionBuilder__sentenceJa___"]');
-    if (sentence) {
-        const answer = answerForSentenceTyping(json, sentence);
-        await sendAnswer(answer);
-        return("Done!"); 
-    }
-
-    const typing = document.querySelector('[class*="TangoTypingQuestionBuilder__questionBox___"]');
-    if (typing) {
-        const answer = answerForWordTyping(json, typing);
-        await sendAnswer(answer);
-        await sendKey(13);
-        return("Done!");
-    }
-
-    throw new Error('Question not found on screen');
+    setStatus("Done!");
+    return "Done!";
 }

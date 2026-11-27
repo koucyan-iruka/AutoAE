@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "Auto Express",
-    "version": "1.2.5",
+    "version": "1.3.14",
     "description": "Complete your Academic Express with ease!",
     "icons": {
     "16": "icon.png",

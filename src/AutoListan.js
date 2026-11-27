@@ -1,7 +1,7 @@
 /**
  * @title Auto AE Listan Player
  * @author K
- * @version 1.1.0
+ * @version 1.1.1
  * @capabilities auto
  */
 
@@ -73,9 +73,69 @@ function inputAns(text) {
     textarea.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-async function main(){
-    const xml = await fetchQuestions();
-    const ans = prepareAns(xml);
-    inputAns(ans);
-    return("Done!")
+function tapButton(label) {
+    const buttons = [...document.querySelectorAll('button')];
+    const target = buttons.find(button => button.textContent.trim() === label);
+    if (!target) throw new Error('Button not found: ' + label);
+    for (const type of ['mousedown', 'mouseup']) {
+        target.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+    }
+    target.click();
+}
+
+/**
+ * Auto-answer Listan question and click the Judge button.
+ */
+async function main() {
+    const stopper = window.__aaeStopper || {
+        isStopped: () => document.documentElement.dataset.aaeStop === "1",
+        check() {
+            if (this.isStopped()) throw new Error("Stopped by user");
+        },
+        wait(ms) {
+            return new Promise((resolve, reject) => {
+                const step = 50;
+                let elapsed = 0;
+                const timer = setInterval(() => {
+                    if (this.isStopped()) {
+                        clearInterval(timer);
+                        reject(new Error("Stopped by user"));
+                        return;
+                    }
+                    elapsed += step;
+                    if (elapsed >= ms) {
+                        clearInterval(timer);
+                        resolve();
+                    }
+                }, step);
+            });
+        },
+        isStopError: err => Boolean(err && err.message === "Stopped by user")
+    };
+
+    try {
+        stopper.check();
+
+        const xml = await fetchQuestions();
+        stopper.check();
+
+        const ans = prepareAns(xml);
+        inputAns(ans);
+        console.log("Input answer:", ans);
+
+        await stopper.wait(300);
+        stopper.check();
+
+        tapButton("判定");
+        console.log("Clicked Judge button.");
+
+        return "Done!";
+    } catch (err) {
+        if (stopper.isStopError(err)) {
+            console.log("Execution stopped by user.");
+            return "Stopped";
+        }
+        console.error("Listan error:", err);
+        throw err;
+    }
 }

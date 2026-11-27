@@ -1,7 +1,7 @@
 /**
  * @title Auto AE overlay.js
  * @author K
- * @version 1.3.0
+ * @version 1.4.0
  */
 
 (() => {
@@ -215,6 +215,9 @@
                 .btn:active:not(:disabled) {
                     transform: scale(0.98);
                 }
+                .btn:disabled {
+                    cursor: not-allowed;
+                }
                 .btn-start {
                     background: var(--accent);
                     color: #ffffff;
@@ -222,13 +225,17 @@
                 .btn-start:disabled {
                     background: rgba(255, 255, 255, 0.12);
                     color: rgba(255, 255, 255, 0.35);
-                    cursor: not-allowed;
                     box-shadow: none;
                 }
                 .btn-answer {
                     background: rgba(255, 255, 255, 0.16);
                     color: #ffffff;
                     border: 1px solid rgba(255, 255, 255, 0.28);
+                }
+                .btn-stop {
+                    background: #ff3b30;
+                    color: #ffffff;
+                    border: none;
                 }
 
                 /* Output field */
@@ -338,7 +345,28 @@
             }
         });
 
+        let isRunning = false;
+
+        function setRunningState(running) {
+            isRunning = running;
+            if (running) {
+                startBtn.disabled = true;
+                answerBtn.textContent = "Stop";
+                answerBtn.classList.remove("btn-answer");
+                answerBtn.classList.add("btn-stop");
+            } else {
+                answerBtn.disabled = false;
+                answerBtn.textContent = "Answer";
+                answerBtn.classList.remove("btn-stop");
+                answerBtn.classList.add("btn-answer");
+            }
+        }
+
         async function applyCapabilities(tabKey) {
+            if (isRunning) {
+                startBtn.disabled = true;
+                return;
+            }
             const cap = await getModeCapability(tabKey);
             const isShowAnsOnly = cap.toLowerCase() === "showans";
             startBtn.disabled = isShowAnsOnly;
@@ -387,11 +415,21 @@
         selectTab(currentTab, false);
 
         tabBtns.forEach((btn) => {
-            btn.addEventListener("click", () => selectTab(btn.dataset.tab, true));
+            btn.addEventListener("click", () => {
+                if (isRunning) return;
+                selectTab(btn.dataset.tab, true);
+            });
         });
 
-        async function handleAction(actionType, defaultMsg) {
+        async function handleAction(actionType, defaultMsg, isMainRun = false) {
+            if (isRunning) return;
             statusSeen = false;
+
+            if (isMainRun) {
+                delete document.documentElement.dataset.aaeStop;
+                setRunningState(true);
+            }
+
             try {
                 const res = await executeAction(currentTab, actionType);
                 if (res !== undefined && res !== null) {
@@ -405,26 +443,47 @@
                 } else {
                     outputField.value = `Error: ${err.message}`;
                 }
+            } finally {
+                if (isMainRun) {
+                    setRunningState(false);
+                    await applyCapabilities(currentTab);
+                }
             }
         }
 
         // Start button executes main() (or mainWithMiss() for D mode)
         startBtn.addEventListener("click", () => {
-            if (startBtn.disabled) return;
+            if (startBtn.disabled || isRunning) return;
 
             if (currentTab === "D") {
+                setRunningState(true);
                 chrome.storage.local.get({ dModeWithMiss: false }, (data) => {
+                    isRunning = false;
                     const actionType = data.dModeWithMiss ? "RUN_MAIN_MISS" : "RUN_MAIN";
-                    handleAction(actionType, `[${currentTab}] Started`);
+                    handleAction(actionType, `[${currentTab}] Started`, true);
                 });
             } else {
-                handleAction("RUN_MAIN", `[${currentTab}] Started`);
+                handleAction("RUN_MAIN", `[${currentTab}] Started`, true);
             }
         });
 
-        // Answer button executes showAns()
-        answerBtn.addEventListener("click", () => {
-            handleAction("RUN_SHOW_ANS", `[${currentTab}] No answer`);
+        // Answer button executes showAns(), or stops execution when running
+        answerBtn.addEventListener("click", async () => {
+            if (isRunning) {
+                answerBtn.disabled = true;
+                answerBtn.textContent = "Stopping...";
+                outputField.value = "Stopping...";
+
+                document.documentElement.dataset.aaeStop = "1";
+                try {
+                    await sendRuntimeMessage({ type: "STOP_MAIN" });
+                } catch {
+                    // Ignore if background handler is not defined
+                }
+                return;
+            }
+
+            handleAction("RUN_SHOW_ANS", `[${currentTab}] No answer`, false);
         });
     }
 

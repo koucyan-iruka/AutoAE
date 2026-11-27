@@ -1,7 +1,7 @@
 /**
  * @title Auto AE Dictan Player
  * @author K
- * @version 1.1.2
+ * @version 1.1.10
  * @capabilities auto
  */
 
@@ -124,20 +124,132 @@ async function sendAnswerWithMiss(text, delayMs = 75) {
     setStatus("Done!");
 }
 
-async function mainWithMiss(){
-    setStatus("Composing...");
-    const xml = await fetchQuestions();
-    const ans = extractAnswer(xml);
-
-    setStatus("Running...");
-    sendAnswerWithMiss(ans);
+function clickButton(text) {
+    const words = [...document.querySelectorAll('[class*="sortStringList"] li')];
+    const target = words.find(li => li.textContent.trim() === text);
+    if (!target) throw new Error('Not Found: ' + text);
+    target.click();
 }
 
-async function main(){
-    setStatus("Composing...");
-    const xml = await fetchQuestions();
-    const ans = extractAnswer(xml);
+function tapButton(label) {
+    const buttons = [...document.querySelectorAll('button')];
+    const target = buttons.find(button => button.textContent.trim() === label);
+    if (!target) throw new Error('Button not found: ' + label);
+    for (const type of ['mousedown', 'mouseup']) {
+        target.dispatchEvent(new MouseEvent(type, { bubbles: true }));
+    }
+    target.click();
+}
 
-    setStatus("Running...");
-    sendAnswer(ans);
+
+async function mainWithMiss() {
+    // Clear previous stop flag on start
+    delete document.documentElement.dataset.aaeStop;
+
+    const isStopped = () => document.documentElement.dataset.aaeStop === "1";
+
+    const checkStop = () => {
+        if (isStopped()) {
+            throw new Error("Stopped by user");
+        }
+    };
+
+    // Interruptible wait
+    const wait = ms => new Promise((resolve, reject) => {
+        const step = 50;
+        let elapsed = 0;
+        const timer = setInterval(() => {
+            if (isStopped()) {
+                clearInterval(timer);
+                reject(new Error("Stopped by user"));
+                return;
+            }
+            elapsed += step;
+            if (elapsed >= ms) {
+                clearInterval(timer);
+                resolve();
+            }
+        }, step);
+    });
+
+    try {
+        checkStop();
+        setStatus("Composing...");
+        const xml = await fetchQuestions();
+        checkStop();
+
+        const ans = extractAnswer(xml);
+        checkStop();
+
+        setStatus("Running...");
+        await sendAnswerWithMiss(ans);
+        await wait(500);
+        checkStop();
+
+        tapButton("終了");
+        setStatus("Done!");
+        return "Done!";
+    } catch (err) {
+        if (err.message === "Stopped by user") {
+            setStatus("Stopped");
+            return "Stopped";
+        }
+        throw err;
+    }
+}
+
+async function main() {
+    // Clear previous stop flag on start
+    delete document.documentElement.dataset.aaeStop;
+
+    const isStopped = () => document.documentElement.dataset.aaeStop === "1";
+
+    const checkStop = () => {
+        if (isStopped()) {
+            throw new Error("Stopped by user");
+        }
+    };
+
+    // Interruptible wait
+    const wait = ms => new Promise((resolve, reject) => {
+        const step = 50;
+        let elapsed = 0;
+        const timer = setInterval(() => {
+            if (isStopped()) {
+                clearInterval(timer);
+                reject(new Error("Stopped by user"));
+                return;
+            }
+            elapsed += step;
+            if (elapsed >= ms) {
+                clearInterval(timer);
+                resolve();
+            }
+        }, step);
+    });
+
+    try {
+        checkStop();
+        setStatus("Composing...");
+        const xml = await fetchQuestions();
+        checkStop();
+
+        const ans = extractAnswer(xml);
+        checkStop();
+
+        setStatus("Running...");
+        await sendAnswer(ans);
+        await wait(500);
+        checkStop();
+
+        tapButton("終了");
+        setStatus("Done!");
+        return "Done!";
+    } catch (err) {
+        if (err.message === "Stopped by user") {
+            setStatus("Stopped");
+            return "Stopped";
+        }
+        throw err;
+    }
 }
