@@ -6,25 +6,25 @@ This is kind a CHEET tool. **USE AT YOUR OWN RISK!!!!!** and don't forget to stu
 ## Capability
 - Vocabulaly Bank
   - Stage 1
-    - Auto complete and Show answer
+    - Full Auto complete and Show answer
   - Stage 2
-    - Auto complete and Show answer
+    - Full Auto complete and Show answer
 
 - Grammer Bank 
-  - Sorting type is available Auto complete
+  - Full Auto complete for Sorting type quiz
 
 
 - Dictan
-   - Auto complete and Show answer
-   - Auto complete make few mistakes to avoid finish all quiz as master level.
+   - Semi Auto complete and Show answer
+   - Auto complete make few mistakes to avoid finish all quiz as master level. (this can disable on settings.)
 
 
 - Listan
-  - Auto complete and Show answer
+  - Full Auto complete and Show answer
 
 
 - Reading
-  - Show answer
+  - Full Auto complete and Show answer
 
 
 ## How to use
@@ -41,5 +41,6 @@ This is kind a CHEET tool. **USE AT YOUR OWN RISK!!!!!** and don't forget to stu
 <hr>
 <br>
 
-Version 1.0  
-Updated: 17 November, 2026
+Release 26.2
+Version 1.3.14  
+Updated: 27 November, 2026
