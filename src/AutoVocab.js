@@ -167,7 +167,7 @@ function sendKey(keyCode) {
     window.dispatchEvent(event);
 }
 
-async function sendAnswer(text, delayMs = 150) {
+async function sendAnswer(text, delayMs = 75) {
     for (const char of text) {
         const code = char.toUpperCase().charCodeAt(0);
         

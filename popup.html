@@ -99,19 +99,62 @@
     </div>
 
     <div class="row">
-        <span class="label">Dictan入力ミスあり</span>
+        <span class="label">Dictanミスあり入力</span>
         <label class="switch">
             <input type="checkbox" id="toggleDModeWithMiss">
             <span class="slider"></span>
         </label>
     </div>
 
+    <br>
+
+    <span class="label">時間偽装</span>
     <div class="row">
-        <span class="label">時間変更</span>
+        <span class="label">Vocab (s1)</span>
         <div class="range-group">
-            <input type="number" id="inputTimeMin" min="1" step="1">
+            <input type="number" id="timeMin_V_S1" min="0" step="1" value="1">
             <span>~</span>
-            <input type="number" id="inputTimeMax" min="5" step="1">
+            <input type="number" id="timeMax_V_S1" min="0" step="1" value="4">
+        </div>
+    </div>
+    <div class="row">
+        <span class="label">Vocab (s2)</span>
+        <div class="range-group">
+            <input type="number" id="timeMin_V_S2" min="0" step="1" value="3">
+            <span>~</span>
+            <input type="number" id="timeMax_V_S2" min="0" step="1" value="8">
+        </div>
+    </div>
+    <div class="row">
+        <span class="label">Grammar</span>
+        <div class="range-group">
+            <input type="number" id="timeMin_G" min="0" step="1" value="9">
+            <span>~</span>
+            <input type="number" id="timeMax_G" min="0" step="1" value="25">
+        </div>
+    </div>
+    <div class="row">
+        <span class="label">Dictan</span>
+        <div class="range-group">
+            <input type="number" id="timeMin_D" min="0" step="1" value="7">
+            <span>~</span>
+            <input type="number" id="timeMax_D" min="0" step="1" value="15">
+        </div>
+    </div>
+    <div class="row">
+        <span class="label">Listan</span>
+        <div class="range-group">
+            <input type="number" id="timeMin_L" min="0" step="1" value="7">
+            <span>~</span>
+            <input type="number" id="timeMax_L" min="0" step="1" value="16">
+        </div>
+    </div>
+    <div class="row">
+        <span class="label">Reading</span>
+        <div class="range-group">
+            <input type="number" id="timeMin_R" min="0" step="1" value="10">
+            <span>~</span>
+            <input type="number" id="timeMax_R" min="0" step="1" value="15">
         </div>
     </div>
 

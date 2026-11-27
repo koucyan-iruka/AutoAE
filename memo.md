@@ -12,6 +12,9 @@
 * variable time with random
 * settings on popup screen
 
+### version 1.4
+* start button can click "続ける" button
+
 ### version 2.0
 * Support Full Auto Complete
 
@@ -25,6 +28,8 @@ make randomise and setting value edit from popup
   * tango_data_manipulate.cfc　　　
   
     method=save_progress_up&data=%7B%22au_token%22%3A%22au_token123456789hogehoge%22%2C%22word_no%22%3A%223395%22%2C%22learn_time%22%3A4%2C%22ok_flag%22%3A1%2C%22repeat_flag%22%3A%22%22%2C%22save_type%22%3A0%2C%22answer%22%3A%2280%E3%80%8180%E3%81%AE%22%7D
+
+
 
 * G Mode  **Worked!**
   * data_manipulate.cfc
@@ -45,3 +50,7 @@ make randomise and setting value edit from popup
 
 * all mode send by each questions
 * R mode includes few questions on the same screen. this cases is click done or next button to send this data for each time by questions
+
+### time
+s1 2121212212
+s2 43933842

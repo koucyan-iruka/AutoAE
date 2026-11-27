@@ -1,31 +1,66 @@
 /**
  * @title Auto AE TimeHack.js
- * @author K
- * @version 1.0.2
+ * @version 1.4.1 
  */
 
 (function() {
-    let minTime = 10;
-    let maxTime = 25;
+    let currentMode = "V_S1";
+    let modeRanges = {
+        V_S1: { min: 1, max: 4 },
+        V_S2: { min: 3, max: 8 },
+        G: { min: 9, max: 25 },
+        D: { min: 7, max: 15 },
+        L: { min: 7, max: 16 },
+        R: { min: 10, max: 15 }
+    };
 
-    // Receive time range from isolated content script
-    window.addEventListener('message', function(ev) {
+    function getActiveRange() {
+        return modeRanges[currentMode] || { min: 10, max: 25 };
+    }
+
+    function logCurrentState(trigger) {
+        const range = getActiveRange();
+        console.log(
+            `[TimeGenerator][DEBUG] (${trigger}) Mode: ${currentMode} | Range: ${range.min} - ${range.max}`
+        );
+    }
+
+    // Initial load log
+    logCurrentState("Init");
+
+    // Receive active mode and time ranges from isolated content script
+    window.addEventListener("message", function(ev) {
         if (ev.source !== window || ev.origin !== location.origin) {
             return;
         }
         const d = ev.data;
-        if (d && d.type === 'SET_TIME_RANGE') {
-            minTime = Number(d.timeMin) || 1;
-            maxTime = Number(d.timeMax) || minTime;
-            console.log('[TimeModifier] Updated range:', minTime, '-', maxTime);
+        if (d && d.type === "SET_TIME_CONFIG") {
+            if (d.ranges) {
+                modeRanges = { ...modeRanges, ...d.ranges };
+            }
+            if (d.activeMode) {
+                currentMode = d.activeMode;
+            }
+            logCurrentState("Config Synced");
         }
     });
 
-    // Generate random integer between minTime and maxTime (inclusive)
+    // Notify bridge that MAIN world listener is ready
+    window.postMessage({ type: "TIME_GEN_READY" }, location.origin);
+
+    // Generate random integer for the current mode
     function getRandomTime() {
-        const min = Math.min(minTime, maxTime);
-        const max = Math.max(minTime, maxTime);
-        return Math.floor(Math.random() * (max - min + 1)) + min;
+        const range = getActiveRange();
+        const min = Math.ceil(Math.min(Number(range.min), Number(range.max)));
+        const max = Math.floor(Math.max(Number(range.min), Number(range.max)));
+        const generated = (min > max)
+            ? Math.round(Number(range.min))
+            : Math.floor(Math.random() * (max - min + 1)) + min;
+
+        console.log(
+            `[TimeGenerator][DEBUG] (Generate) Mode: ${currentMode} | Range: ${range.min} - ${range.max} -> Generated: ${generated}`
+        );
+        return generated;
     }
 
     const proto = XMLHttpRequest.prototype;
@@ -39,38 +74,33 @@
     };
 
     proto.send = function(body) {
-        const isTargetCfc = this._reqMethod === 'POST' && /\.cfc(\?|$)/i.test(this._reqUrl);
+        const isTargetCfc = this._reqMethod === "POST" && /\.cfc(\?|$)/i.test(this._reqUrl);
 
-        if (isTargetCfc && typeof body === 'string') {
+        if (isTargetCfc && typeof body === "string") {
             try {
+                const params = new URLSearchParams(body);
                 const randomTime = getRandomTime();
 
                 // V Mode / G Mode: learn_time inside JSON data parameter
-                if (body.includes('learn_time')) {
-                    const params = new URLSearchParams(body);
-                    if (params.has('data')) {
-                        const dataObj = JSON.parse(params.get('data'));
-                        if ('learn_time' in dataObj) {
-                            console.log('[TimeModifier] Original learn_time:', dataObj.learn_time);
-                            dataObj.learn_time = randomTime;
-                            params.set('data', JSON.stringify(dataObj));
-                            body = params.toString();
-                            console.log('[TimeModifier] Modified learn_time:', dataObj.learn_time);
-                        }
+                if (body.includes("learn_time") && params.has("data")) {
+                    const dataObj = JSON.parse(params.get("data"));
+                    if ("learn_time" in dataObj) {
+                        console.log(`[TimeGenerator] [${currentMode}] Original learn_time:`, dataObj.learn_time);
+                        dataObj.learn_time = randomTime;
+                        params.set("data", JSON.stringify(dataObj));
+                        body = params.toString();
+                        console.log(`[TimeGenerator] [${currentMode}] Modified learn_time:`, dataObj.learn_time);
                     }
                 }
                 // D Mode / L Mode / R Mode: top-level learning_time parameter
-                else if (body.includes('learning_time=')) {
-                    const params = new URLSearchParams(body);
-                    if (params.has('learning_time')) {
-                        console.log('[TimeModifier] Original learning_time:', params.get('learning_time'));
-                        params.set('learning_time', randomTime);
-                        body = params.toString();
-                        console.log('[TimeModifier] Modified learning_time:', params.get('learning_time'));
-                    }
+                else if (body.includes("learning_time=") && params.has("learning_time")) {
+                    console.log(`[TimeGenerator] [${currentMode}] Original learning_time:`, params.get("learning_time"));
+                    params.set("learning_time", randomTime);
+                    body = params.toString();
+                    console.log(`[TimeGenerator] [${currentMode}] Modified learning_time:`, params.get("learning_time"));
                 }
             } catch (e) {
-                console.warn('[TimeModifier] Failed to modify payload:', e);
+                console.warn("[TimeGenerator] Failed to modify payload:", e);
             }
         }
         return origSend.call(this, body);
