@@ -1,7 +1,7 @@
 /**
 - @title Auto AE Grammar Player
 - @author K
-- @version 1.3.1
+- @version 1.3.3
 - @capabilities Auto
  */
 
@@ -27,25 +27,31 @@ async function forceFetchQuestions() {
 // Normalize text and strip blank placeholders like -------
 const norm = s => (s || '').replace(/[-_]{2,}|\s+/g, '');
 
-function isMultipleChoice(xml) {
-    const q = xml.querySelector('questions > question');
+// Check format per question node instead of whole XML
+function isChoiceQuestion(q) {
     return !!q && (q.getAttribute('type') === 'multipleChoice' || q.querySelector('choices') !== null);
 }
 
-// --- Sorting functions ---
-
-function currentQuestion(xml) {
+// Find matching <question> node for either sorting or multipleChoice
+function findCurrentQuestion(xml) {
     const domEl = document.querySelector('[class*="__question___"]');
     if (!domEl) return null;
     const domText = norm(domEl.textContent);
 
     for (const q of xml.querySelectorAll('questions > question')) {
-        const qt = q.querySelector('questionText')?.textContent || '';
-        const jp = norm(qt.split('\n').find(l => l.trim() && !l.includes('[')) || '');
-        if (jp && domText.includes(jp)) return q;
+        const rawQt = q.querySelector('questionText')?.textContent || '';
+        if (isChoiceQuestion(q)) {
+            const qt = norm(rawQt);
+            if (qt && domText.includes(qt)) return q;
+        } else {
+            const jp = norm(rawQt.split('\n').find(l => l.trim() && !l.includes('[')) || '');
+            if (jp && domText.includes(jp)) return q;
+        }
     }
     return null;
 }
+
+// --- Sorting functions ---
 
 function extractAnswer(q) {
     const qt = q.querySelector('questionText')?.textContent || '';
@@ -61,18 +67,6 @@ function clickWord(text) {
 }
 
 // --- Multiple-choice functions ---
-
-function currentChoiceQuestion(xml) {
-    const domEl = document.querySelector('[class*="__question___"]');
-    if (!domEl) return null;
-    const domText = norm(domEl.textContent);
-
-    for (const q of xml.querySelectorAll('questions > question')) {
-        const qt = norm(q.querySelector('questionText')?.textContent);
-        if (qt && domText.includes(qt)) return q;
-    }
-    return null;
-}
 
 function extractChoiceAnswer(q) {
     const ansNo = q.querySelector('answers > answer')?.textContent.trim();
@@ -97,12 +91,12 @@ function tapButton(label) {
 
 async function showAns() {
     const xml = await fetchQuestions();
-    if (isMultipleChoice(xml)) {
-        const q = currentChoiceQuestion(xml);
-        return q ? extractChoiceAnswer(q) : null;
-    }
-    const q = currentQuestion(xml);
+    const q = findCurrentQuestion(xml);
     if (!q) return null;
+
+    if (isChoiceQuestion(q)) {
+        return extractChoiceAnswer(q);
+    }
     const m = q.querySelector('questionText').textContent.match(/\[([\s\S]+?)\]/);
     return m && m[1].split('/').map(w => w.trim()).join(' ');
 }
@@ -130,22 +124,21 @@ async function main() {
     while (true) {
         try {
             checkStop();
-            setStatus("Composing...");
 
             const xml = window.__ae3Hook && window.__ae3Hook.getXml();
             if (!xml) break;
 
-            setStatus("Running...");
+            const q = findCurrentQuestion(xml);
+            if (!q) break;
 
-            if (isMultipleChoice(xml)) {
-                const q = currentChoiceQuestion(xml);
-                if (!q) break;
+            if (isChoiceQuestion(q)) {
+                setStatus("Running...");
                 const ans = extractChoiceAnswer(q);
                 tapButton(ans);
             } else {
-                const q = currentQuestion(xml);
-                if (!q) break;
+                setStatus("Composing...");
                 const ans = extractAnswer(q);
+                setStatus("Running...");
                 for (const word of ans) {
                     checkStop();
                     clickWord(word);
@@ -164,6 +157,7 @@ async function main() {
         }
     }
 
+    await wait(100);
     setStatus("Done!");
     return "Done!";
 }
