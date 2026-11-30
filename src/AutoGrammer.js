@@ -1,45 +1,38 @@
 /**
 - @title Auto AE Grammar Player
 - @author K
-- @version 1.2.2
+- @version 1.3.1
 - @capabilities Auto
  */
 
-// Question XML captured by src/hook.js when the player loaded it (no extra request).
 async function fetchQuestions() {
     const xml = window.__ae3Hook && window.__ae3Hook.getXml();
-    if (!xml) {
-        throw new Error('Question XML not captured. Reload the page.');
-    }
+    if (!xml) throw new Error('Question XML not captured. Reload the page.');
     return xml;
 }
 
 async function forceFetchQuestions() {
     const params = new URLSearchParams({
-        method: window.playerModel.cfc_method,   // 'sortingXml'
+        method: window.playerModel.cfc_method,
         au_token: window.playerModel.au_token,
         ran: Date.now()
     });
-
     const res = await fetch(
-        window.playerModel.get_xml_url + '?' + params,  // ../player_data/question_authoring.cfc
+        window.playerModel.get_xml_url + '?' + params,
         { credentials: 'include' }
     );
-
-    const text = await res.text();
-    return new DOMParser().parseFromString(text, 'application/xml');
+    return new DOMParser().parseFromString(await res.text(), 'application/xml');
 }
 
-const norm = s => (s || '').replace(/\s+/g, '');    // remove spaces and returns
+// Normalize text and strip blank placeholders like -------
+const norm = s => (s || '').replace(/[-_]{2,}|\s+/g, '');
 
-// Detect question format from XML
 function isMultipleChoice(xml) {
     const q = xml.querySelector('questions > question');
-    if (!q) return false;
-    return q.getAttribute('type') === 'multipleChoice' || q.querySelector('choices') !== null;
+    return !!q && (q.getAttribute('type') === 'multipleChoice' || q.querySelector('choices') !== null);
 }
 
-// --- Sorting functions (original logic preserved) ---
+// --- Sorting functions ---
 
 function currentQuestion(xml) {
     const domEl = document.querySelector('[class*="__question___"]');
@@ -47,24 +40,19 @@ function currentQuestion(xml) {
     const domText = norm(domEl.textContent);
 
     for (const q of xml.querySelectorAll('questions > question')) {
-        const qt = q.querySelector('questionText').textContent;
-
-        // search with Japanese sentence
-        const jp = norm((qt.split('\n').find(l => l.trim() && !l.includes('[')) || ''));
-        if (jp && domText.includes(jp)) {
-            return q;
-        }
+        const qt = q.querySelector('questionText')?.textContent || '';
+        const jp = norm(qt.split('\n').find(l => l.trim() && !l.includes('[')) || '');
+        if (jp && domText.includes(jp)) return q;
     }
-    return null;   // no matches
+    return null;
 }
 
 function extractAnswer(q) {
-    const qt = q.querySelector('questionText').textContent;
-    const m = qt.match(/\[([\s\S]+)\]/);
+    const qt = q.querySelector('questionText')?.textContent || '';
+    const m = qt.match(/\[([\s\S]+?)\]/);
     return m && m[1].split('/');
 }
 
-// Auto click for Word Buttons
 function clickWord(text) {
     const words = [...document.querySelectorAll('[class*="sortStringList"] li')];
     const target = words.find(li => li.textContent.trim() === text);
@@ -72,7 +60,7 @@ function clickWord(text) {
     target.click();
 }
 
-// --- Multiple-choice functions (added) ---
+// --- Multiple-choice functions ---
 
 function currentChoiceQuestion(xml) {
     const domEl = document.querySelector('[class*="__question___"]');
@@ -80,10 +68,8 @@ function currentChoiceQuestion(xml) {
     const domText = norm(domEl.textContent);
 
     for (const q of xml.querySelectorAll('questions > question')) {
-        const qt = norm(q.querySelector('questionText').textContent);
-        if (qt && domText.includes(qt)) {
-            return q;
-        }
+        const qt = norm(q.querySelector('questionText')?.textContent);
+        if (qt && domText.includes(qt)) return q;
     }
     return null;
 }
@@ -91,10 +77,9 @@ function currentChoiceQuestion(xml) {
 function extractChoiceAnswer(q) {
     const ansNo = q.querySelector('answers > answer')?.textContent.trim();
     if (!ansNo) return null;
-
     const choices = [...q.querySelectorAll('choices > choice')];
-    const targetChoice = choices.find(c => c.getAttribute('no') === ansNo);
-    return targetChoice ? targetChoice.textContent.trim() : null;
+    const target = choices.find(c => c.getAttribute('no') === ansNo);
+    return target ? target.textContent.trim() : null;
 }
 
 // --- Common functions ---
@@ -111,32 +96,23 @@ function tapButton(label) {
 }
 
 async function showAns() {
-    const xml = await fetchQuestions();     // question sheet
-
+    const xml = await fetchQuestions();
     if (isMultipleChoice(xml)) {
         const q = currentChoiceQuestion(xml);
-        return extractChoiceAnswer(q);
+        return q ? extractChoiceAnswer(q) : null;
     }
-
     const q = currentQuestion(xml);
-    const text = q.querySelector('questionText').textContent;
-    const m = text.match(/\[([\s\S]+)\]/);
-    const answer = m && m[1].split('/').map(w => w.trim()).join(' ');
-
-    return answer;
+    if (!q) return null;
+    const m = q.querySelector('questionText').textContent.match(/\[([\s\S]+?)\]/);
+    return m && m[1].split('/').map(w => w.trim()).join(' ');
 }
 
-// main process
 async function main() {
     delete document.documentElement.dataset.aaeStop;
-
     const isStopped = () => document.documentElement.dataset.aaeStop === "1";
-    const checkStop = () => {
-        if (isStopped()) throw new Error("Stopped by user");
-    };
+    const checkStop = () => { if (isStopped()) throw new Error("Stopped by user"); };
 
     const wait = ms => new Promise((resolve, reject) => {
-        const step = 50;
         let elapsed = 0;
         const timer = setInterval(() => {
             if (isStopped()) {
@@ -144,12 +120,11 @@ async function main() {
                 reject(new Error("Stopped by user"));
                 return;
             }
-            elapsed += step;
-            if (elapsed >= ms) {
+            if ((elapsed += 50) >= ms) {
                 clearInterval(timer);
                 resolve();
             }
-        }, step);
+        }, 50);
     });
 
     while (true) {
