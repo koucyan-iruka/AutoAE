@@ -1,16 +1,22 @@
 {
     "manifest_version": 3,
     "name": "Auto Express",
-    "version": "1.4.2",
-    "description": "Complete your Academic Express with ease!",
+    "version": "2.0.4",
+    "description": "Auto Academic Express Player!",
     "icons": {
-    "16": "icon.png",
-    "48": "icon.png",
-    "128": "icon.png"
+        "16": "icon.png",
+        "48": "icon.png",
+        "128": "icon.png"
     },
-    "permissions": ["activeTab", "scripting", "storage"],
+    "permissions": [
+        "activeTab",
+        "scripting",
+        "storage",
+        "tabs"
+    ],
     "host_permissions": [
-        "https://ae3.supereigo.com/*"
+        "https://ae3.supereigo.com/*",
+        "https://ae3.supereigo.com/as/lplayer/*"
     ],
     "action": {
         "default_popup": "popup.html",
@@ -20,32 +26,20 @@
             "128": "icon.png"
         }
     },
-    "content_scripts": [
-        {
-            "matches": ["https://ae3.supereigo.com/as/lplayer/*"],
-            "js": [
-                "src/hook.js",
-                "src/TimeHack.js"
-            ],
-            "run_at": "document_start",
-            "world": "MAIN",
-            "all_frames": true
-        },
-        {
-            "matches": ["https://ae3.supereigo.com/*"],
-            "js": ["detectMode.js", "overlay.js"],
-            "run_at": "document_idle"
-        }
-    ],
     "web_accessible_resources": [
         {
             "resources": [
-                "src/*.js"
+                "manual/src/*.js",
+                "auto/src/*.js"
             ],
-            "matches": ["https://ae3.supereigo.com/*"]
+            "matches": [
+                "https://ae3.supereigo.com/*"
+            ]
         }
     ],
-    "background": {
-        "service_worker": "background.js"
+    "background": { 
+        "service_worker": "background.js" 
     }
+
 }
+

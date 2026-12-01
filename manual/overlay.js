@@ -1,10 +1,13 @@
 /**
  * @title Auto AE overlay.js
+ * @mode manual
  * @author K
- * @version 1.4.0
+ * @version 1.4.1
  */
 
 (() => {
+    if (window !== window.top) return;
+
     const HOST_ID = "aae-overlay-host";
     const TABS = ["V", "G", "D", "L", "R"];
 
@@ -60,7 +63,7 @@
             return capabilityCache[modeKey];
         }
         try {
-            const url = chrome.runtime.getURL(MODE_FILES[modeKey]);
+            const url = chrome.runtime.getURL(`auto/${MODE_FILES[modeKey]}`);
             const res = await fetch(url);
             const text = await res.text();
 
@@ -115,12 +118,6 @@
         if (document.getElementById(HOST_ID)) return;
 
         const initialTint = TAB_TINTS[currentTab];
-        const initialScale = UI_SCALES[currentUiSize] || 1.0;
-        const posStyle = savedPos
-            ? `top: ${savedPos.top}px; left: ${savedPos.left}px; right: auto;`
-            : `top: 80px; right: 20px;`;
-        const originStyle = savedPos ? "top left" : "top right";
-
         const host = document.createElement("div");
         host.id = HOST_ID;
         const shadow = host.attachShadow({ mode: "open" });
@@ -135,7 +132,8 @@
                 .panel {
                     --accent: ${initialTint.btn};
                     position: fixed;
-                    ${posStyle}
+                    top: 20px;
+                    right: 20px;
                     z-index: 2147483647;
                     width: 220px;
                     padding: 12px;
@@ -148,14 +146,7 @@
                     display: flex;
                     flex-direction: column;
                     gap: 10px;
-                    cursor: grab;
-                    transform-origin: ${originStyle};
-                    transform: scale(${initialScale});
-                    transition: background 0.2s, border-color 0.2s, transform 0.2s ease;
-                }
-                .panel.dragging {
-                    cursor: grabbing;
-                    transition: none;
+                    transition: background 0.2s, border-color 0.2s;
                 }
 
                 /* Tab bar */
@@ -215,9 +206,6 @@
                 .btn:active:not(:disabled) {
                     transform: scale(0.98);
                 }
-                .btn:disabled {
-                    cursor: not-allowed;
-                }
                 .btn-start {
                     background: var(--accent);
                     color: #ffffff;
@@ -225,17 +213,13 @@
                 .btn-start:disabled {
                     background: rgba(255, 255, 255, 0.12);
                     color: rgba(255, 255, 255, 0.35);
+                    cursor: not-allowed;
                     box-shadow: none;
                 }
                 .btn-answer {
                     background: rgba(255, 255, 255, 0.16);
                     color: #ffffff;
                     border: 1px solid rgba(255, 255, 255, 0.28);
-                }
-                .btn-stop {
-                    background: #ff3b30;
-                    color: #ffffff;
-                    border: none;
                 }
 
                 /* Output field */
@@ -251,7 +235,6 @@
                     text-align: center;
                     outline: none;
                     user-select: text;
-                    cursor: text;
                 }
                 .output-field::placeholder {
                     color: rgba(255, 255, 255, 0.55);
@@ -292,49 +275,6 @@
         const startBtn = shadow.getElementById("startBtn");
         const answerBtn = shadow.getElementById("answerBtn");
 
-        // Drag to move panel
-        let isDragging = false;
-        let dragOffsetX = 0;
-        let dragOffsetY = 0;
-
-        glassPanel.addEventListener("mousedown", (e) => {
-            if (e.target.closest("button, input")) return;
-            isDragging = true;
-            glassPanel.classList.add("dragging");
-
-            const rect = glassPanel.getBoundingClientRect();
-            glassPanel.style.transformOrigin = "top left";
-            glassPanel.style.left = `${rect.left}px`;
-            glassPanel.style.top = `${rect.top}px`;
-            glassPanel.style.right = "auto";
-
-            dragOffsetX = e.clientX - rect.left;
-            dragOffsetY = e.clientY - rect.top;
-        });
-
-        window.addEventListener("mousemove", (e) => {
-            if (!isDragging) return;
-            const maxLeft = window.innerWidth - 60;
-            const maxTop = window.innerHeight - 60;
-            const newLeft = Math.min(Math.max(0, e.clientX - dragOffsetX), maxLeft);
-            const newTop = Math.min(Math.max(0, e.clientY - dragOffsetY), maxTop);
-
-            glassPanel.style.left = `${newLeft}px`;
-            glassPanel.style.top = `${newTop}px`;
-        });
-
-        window.addEventListener("mouseup", () => {
-            if (!isDragging) return;
-            isDragging = false;
-            glassPanel.classList.remove("dragging");
-
-            savedPos = {
-                left: parseFloat(glassPanel.style.left),
-                top: parseFloat(glassPanel.style.top)
-            };
-            chrome.storage.local.set({ overlayPos: savedPos });
-        });
-
         // Listen for status updates sent by setStatus() in MAIN world scripts
         let statusSeen = false;
         window.addEventListener("message", (event) => {
@@ -345,28 +285,7 @@
             }
         });
 
-        let isRunning = false;
-
-        function setRunningState(running) {
-            isRunning = running;
-            if (running) {
-                startBtn.disabled = true;
-                answerBtn.textContent = "Stop";
-                answerBtn.classList.remove("btn-answer");
-                answerBtn.classList.add("btn-stop");
-            } else {
-                answerBtn.disabled = false;
-                answerBtn.textContent = "Answer";
-                answerBtn.classList.remove("btn-stop");
-                answerBtn.classList.add("btn-answer");
-            }
-        }
-
         async function applyCapabilities(tabKey) {
-            if (isRunning) {
-                startBtn.disabled = true;
-                return;
-            }
             const cap = await getModeCapability(tabKey);
             const isShowAnsOnly = cap.toLowerCase() === "showans";
             startBtn.disabled = isShowAnsOnly;
@@ -415,26 +334,18 @@
         selectTab(currentTab, false);
 
         tabBtns.forEach((btn) => {
-            btn.addEventListener("click", () => {
-                if (isRunning) return;
-                selectTab(btn.dataset.tab, true);
-            });
+            btn.addEventListener("click", () => selectTab(btn.dataset.tab, true));
         });
 
-        async function handleAction(actionType, defaultMsg, isMainRun = false) {
-            if (isRunning) return;
+        async function handleAction(actionType, defaultMsg) {
             statusSeen = false;
-
-            if (isMainRun) {
-                delete document.documentElement.dataset.aaeStop;
-                setRunningState(true);
-            }
-
             try {
                 const res = await executeAction(currentTab, actionType);
                 if (res !== undefined && res !== null) {
                     outputField.value = String(res);
                 } else if (!statusSeen) {
+                    // Nothing returned and no setStatus() call: show the default text.
+                    // When setStatus() was used, keep its latest text on screen.
                     outputField.value = defaultMsg;
                 }
             } catch (err) {
@@ -443,47 +354,18 @@
                 } else {
                     outputField.value = `Error: ${err.message}`;
                 }
-            } finally {
-                if (isMainRun) {
-                    setRunningState(false);
-                    await applyCapabilities(currentTab);
-                }
             }
         }
 
-        // Start button executes main() (or mainWithMiss() for D mode)
+        // Start button executes main()
         startBtn.addEventListener("click", () => {
-            if (startBtn.disabled || isRunning) return;
-
-            if (currentTab === "D") {
-                setRunningState(true);
-                chrome.storage.local.get({ dModeWithMiss: false }, (data) => {
-                    isRunning = false;
-                    const actionType = data.dModeWithMiss ? "RUN_MAIN_MISS" : "RUN_MAIN";
-                    handleAction(actionType, `[${currentTab}] Started`, true);
-                });
-            } else {
-                handleAction("RUN_MAIN", `[${currentTab}] Started`, true);
-            }
+            if (startBtn.disabled) return;
+            handleAction("RUN_MAIN", `[${currentTab}] Started`);
         });
 
-        // Answer button executes showAns(), or stops execution when running
-        answerBtn.addEventListener("click", async () => {
-            if (isRunning) {
-                answerBtn.disabled = true;
-                answerBtn.textContent = "Stopping...";
-                outputField.value = "Stopping...";
-
-                document.documentElement.dataset.aaeStop = "1";
-                try {
-                    await sendRuntimeMessage({ type: "STOP_MAIN" });
-                } catch {
-                    // Ignore if background handler is not defined
-                }
-                return;
-            }
-
-            handleAction("RUN_SHOW_ANS", `[${currentTab}] No answer`, false);
+        // Answer button executes showAns()
+        answerBtn.addEventListener("click", () => {
+            handleAction("RUN_SHOW_ANS", `[${currentTab}] No answer`);
         });
     }
 
@@ -492,33 +374,17 @@
         if (host) host.remove();
     }
 
-    chrome.storage.local.get(
-        { autoShow: true, lastMode: "V", uiSize: "medium", timeMin: 1.0, timeMax: 3.0, overlayPos: null },
-        (data) => {
-            const detected = typeof detectMode === "function" ? detectMode(window.location.href, TABS) : null;
-            currentTab = detected || data.lastMode;
-            currentUiSize = data.uiSize;
-            savedPos = data.overlayPos;
-            updateCustomTimeAttribute(data.timeMin, data.timeMax);
-
-            if (data.autoShow) {
-                mountOverlay();
-            }
+    chrome.storage.local.get({ autoShow: true, lastMode: "V" }, (data) => {
+        const detected = typeof detectMode === "function" ? detectMode(window.location.href, TABS) : null;
+        currentTab = detected || data.lastMode;
+        if (data.autoShow) {
+            mountOverlay();
         }
-    );
+    });
 
     chrome.storage.onChanged.addListener((changes, area) => {
-        if (area !== "local") return;
-        if (changes.autoShow) {
+        if (area === "local" && changes.autoShow) {
             changes.autoShow.newValue ? mountOverlay() : unmountOverlay();
-        }
-        if (changes.uiSize) {
-            applyUiSize(changes.uiSize.newValue);
-        }
-        if (changes.timeMin || changes.timeMax) {
-            chrome.storage.local.get({ timeMin: 1.0, timeMax: 3.0 }, (data) => {
-                updateCustomTimeAttribute(data.timeMin, data.timeMax);
-            });
         }
     });
 
@@ -534,4 +400,5 @@
             }
         }
     });
-})();
+})
+();
